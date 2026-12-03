@@ -3,21 +3,17 @@
 import * as React from 'react';
 import {
   Alert,
-  Box,
   Button,
-  Chip,
-  CircularProgress,
+  Card,
   Divider,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Paper,
+  Flex,
   Select,
-  Stack,
+  Space,
+  Tag,
   Typography,
-} from '@mui/material';
-import DownloadIcon from '@mui/icons-material/Download';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
+  Upload,
+} from 'antd';
+import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import toast from 'react-hot-toast';
 
 import {
@@ -184,10 +180,8 @@ export const PromedioExtractor = ({
     onEligibilityChange?.(eligibility);
   }, [eligibility, onEligibilityChange]);
 
-  const handleFile = async (kind: DocumentKind, event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleFile = async (kind: DocumentKind, file: File | null | undefined) => {
     if (!file) return;
-    event.target.value = '';
 
     if (file.type !== 'application/pdf') {
       toast.error('Por favor, selecciona un archivo PDF válido.');
@@ -243,127 +237,159 @@ export const PromedioExtractor = ({
   if (!needsAcademicValidation) return null;
 
   const uploadButton = (kind: DocumentKind, label: string) => (
-    <Button
-      variant="outlined"
-      component="label"
-      size="small"
-      startIcon={loadingDoc === kind ? <CircularProgress size={16} color="inherit" /> : <UploadFileIcon />}
+    <Upload
+      accept="application/pdf"
+      showUploadList={false}
       disabled={loadingDoc !== null}
+      beforeUpload={(file) => {
+        void handleFile(kind, file);
+        return false;
+      }}
     >
-      {loadingDoc === kind ? 'Analizando...' : label}
-      <input hidden type="file" accept="application/pdf" onChange={(event) => void handleFile(kind, event)} />
-    </Button>
+      <Button
+        size="small"
+        icon={<UploadOutlined />}
+        loading={loadingDoc === kind}
+        disabled={loadingDoc !== null}
+      >
+        {loadingDoc === kind ? 'Analizando...' : label}
+      </Button>
+    </Upload>
   );
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-        <Typography variant="body2" sx={{ fontSize: '15px' }} color="text.secondary">
-          <strong>Validación académica de documentos</strong>
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-          {uploadButton('constancia', transcript ? 'Constancia cargada' : 'Cargar constancia')}
-          {planVisible && uploadButton('plan', plan ? 'Plan cargado' : 'Cargar plan de estudio')}
-          {planVisible && (
-            <Button
-              component="a"
-              href="/plantillas/plan-de-estudio.docx"
-              download="plan-de-estudio.docx"
-              size="small"
-              startIcon={<DownloadIcon />}
-            >
-              Plantilla Word
-            </Button>
-          )}
-        </Stack>
-      </Box>
+    <Card size="small" style={{ width: '100%' }}>
+      <Flex vertical gap={16}>
+        <Flex justify="space-between" align="center" gap={12} wrap>
+          <Typography.Text strong>Validación académica de documentos</Typography.Text>
+          <Space size={8} wrap>
+            {uploadButton('constancia', transcript ? 'Constancia cargada' : 'Cargar constancia')}
+            {planVisible && uploadButton('plan', plan ? 'Plan cargado' : 'Cargar plan de estudio')}
+            {planVisible && (
+              <Button
+                size="small"
+                icon={<DownloadOutlined />}
+                href="/plantillas/plan-de-estudio.docx"
+                download="plan-de-estudio.docx"
+              >
+                Plantilla Word
+              </Button>
+            )}
+          </Space>
+        </Flex>
 
-      {cedula && <Alert severity="error">{cedula}</Alert>}
-      {errorExtractor && <Alert severity="warning">{errorExtractor}</Alert>}
+        {cedula && <Alert type="error" showIcon title={cedula} />}
+        {errorExtractor && <Alert type="warning" showIcon title={errorExtractor} />}
 
-      {extractedData && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          {extractedData.promedio !== undefined && (
-            <Chip size="small" label={`I.A.: ${extractedData.promedio ?? 'N/D'}`} color={extractedData.promedio !== null && reqPromedio && extractedData.promedio >= reqPromedio ? 'success' : 'default'} />
-          )}
-          {extractedData.uc !== undefined && <Chip size="small" label={`U.C. aprobadas: ${extractedData.uc ?? 'N/D'}`} />}
-          {extractedData.cohorte !== undefined && <Chip size="small" label={`Cohorte: ${extractedData.cohorte ?? 'N/D'}`} />}
-          {extractedData.isLiso !== undefined && (
-            <Chip
-              size="small"
-              label={extractedData.isLiso ? 'Último período regular aprobado' : 'Notas raspadas en el último período regular'}
-              color={extractedData.isLiso ? 'success' : 'warning'}
+        {extractedData && (
+          <Flex wrap gap={8}>
+            {extractedData.promedio !== undefined && (
+              <Tag
+                color={
+                  extractedData.promedio !== null && reqPromedio && extractedData.promedio >= reqPromedio
+                    ? 'success'
+                    : undefined
+                }
+              >
+                {`I.A.: ${extractedData.promedio ?? 'N/D'}`}
+              </Tag>
+            )}
+            {extractedData.uc !== undefined && (
+              <Tag>{`U.C. aprobadas: ${extractedData.uc ?? 'N/D'}`}</Tag>
+            )}
+            {extractedData.cohorte !== undefined && (
+              <Tag>{`Cohorte: ${extractedData.cohorte ?? 'N/D'}`}</Tag>
+            )}
+            {extractedData.isLiso !== undefined && (
+              <Tag color={extractedData.isLiso ? 'success' : 'warning'}>
+                {extractedData.isLiso
+                  ? 'Último período regular aprobado'
+                  : 'Notas raspadas en el último período regular'}
+              </Tag>
+            )}
+            {transcript && (
+              <Tag>{`Escala ${transcript.scale.min}-${transcript.scale.max} · aprobatoria ${transcript.scale.passing}`}</Tag>
+            )}
+          </Flex>
+        )}
+
+        {requirementsRules.materia && (
+          <Flex vertical gap={6}>
+            <Typography.Text strong>Materia a inscribir</Typography.Text>
+            <Select
+              value={selectedSubjectCode ?? ''}
+              onChange={(value) => onSubjectChange?.(value || null)}
+              disabled={!activePensum}
+              style={{ width: '100%' }}
+              options={[
+                { value: '', label: 'Selecciona una materia' },
+                ...catalog.map((course) => ({
+                  value: course.code,
+                  label: `${course.code} — ${course.name} (${course.credits} U.C.)`,
+                })),
+              ]}
             />
-          )}
-          {transcript && <Chip size="small" label={`Escala ${transcript.scale.min}-${transcript.scale.max} · aprobatoria ${transcript.scale.passing}`} />}
-        </Box>
-      )}
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {!activePensum
+                ? 'El pensum institucional lo carga el administrador desde el inicio.'
+                : `${catalog.length} materia(s) disponibles. Las ya aprobadas se ocultan.`}
+            </Typography.Text>
+          </Flex>
+        )}
 
-      {requirementsRules.materia && (
-        <FormControl fullWidth size="small">
-          <InputLabel id="academic-subject-label">Materia a inscribir</InputLabel>
-          <Select
-            labelId="academic-subject-label"
-            label="Materia a inscribir"
-            value={selectedSubjectCode ?? ''}
-            onChange={(event) => onSubjectChange?.(event.target.value || null)}
-            disabled={!activePensum}
-          >
-            <MenuItem value="">Selecciona una materia</MenuItem>
-            {catalog.map((course) => (
-              <MenuItem key={course.code} value={course.code}>
-                {course.code} — {course.name} ({course.credits} U.C.)
-              </MenuItem>
-            ))}
-          </Select>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
-            {!activePensum
-              ? 'El pensum institucional lo carga el administrador desde el inicio.'
-              : `${catalog.length} materia(s) disponibles. Las ya aprobadas se ocultan.`}
-          </Typography>
-        </FormControl>
-      )}
+        {eligibility && (
+          <>
+            <Divider style={{ margin: 0 }} />
+            <Flex vertical gap={8}>
+              <Typography.Text strong>
+                Resultado: {eligibility.isEligible ? 'elegible' : 'no elegible'}
+              </Typography.Text>
+              <Flex vertical gap={6}>
+                {eligibility.checkedRules.filter((rule) => !rule.skipped).map((rule) => (
+                  <Flex key={rule.ruleId} align="center" gap={8} wrap>
+                    <Tag
+                      color={rule.passed ? 'success' : 'error'}
+                      style={{ marginInlineEnd: 0 }}
+                    >
+                      {`${rule.ruleId} · ${rule.passed ? 'cumple' : 'falla'}`}
+                    </Tag>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {rule.detail}
+                    </Typography.Text>
+                  </Flex>
+                ))}
+              </Flex>
+            </Flex>
 
-      {eligibility && (
-        <>
-          <Divider />
-          <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-              Resultado: {eligibility.isEligible ? 'elegible' : 'no elegible'}
-            </Typography>
-            <Stack spacing={0.5}>
-              {eligibility.checkedRules.filter((rule) => !rule.skipped).map((rule) => (
-                <Box key={rule.ruleId}>
-                  <Chip
-                    size="small"
-                    sx={{ mr: 1 }}
-                    color={rule.passed ? 'success' : 'error'}
-                    label={`${rule.ruleId} · ${rule.passed ? 'cumple' : 'falla'}`}
-                  />
-                  <Typography component="span" variant="caption" color="text.secondary">
-                    {rule.detail}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </Box>
-
-          {!eligibility.isEligible && (
-            <Alert severity="error">
-              {eligibility.reasons.map((reason) => (
-                <Typography key={reason} variant="caption" component="div">{reason}</Typography>
-              ))}
-            </Alert>
-          )}
-          {eligibility.warnings.length > 0 && (
-            <Alert severity="warning">
-              {eligibility.warnings.map((warning) => (
-                <Typography key={warning} variant="caption" component="div">{warning}</Typography>
-              ))}
-            </Alert>
-          )}
-        </>
-      )}
-    </Paper>
+            {!eligibility.isEligible && (
+              <Alert
+                type="error"
+                showIcon
+                title={(
+                  <Flex vertical>
+                    {eligibility.reasons.map((reason) => (
+                      <Typography.Text key={reason}>{reason}</Typography.Text>
+                    ))}
+                  </Flex>
+                )}
+              />
+            )}
+            {eligibility.warnings.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                title={(
+                  <Flex vertical>
+                    {eligibility.warnings.map((warning) => (
+                      <Typography.Text key={warning}>{warning}</Typography.Text>
+                    ))}
+                  </Flex>
+                )}
+              />
+            )}
+          </>
+        )}
+      </Flex>
+    </Card>
   );
 };

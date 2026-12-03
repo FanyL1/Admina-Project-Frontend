@@ -1,18 +1,11 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { Container, Box, Typography, Grid as Grid } from '@mui/material';
-import { Assignment, CheckCircle, Pending, Schedule } from '@mui/icons-material';
-import { StatsCard } from '@/components/UX/Dashboard/StatsCard';
+import { Flex } from 'antd';
 import { RecentActivity } from '@/components/UX/Dashboard/RecentActivity';
 
 export default function StudentDashboard() {
-
   return (
-    <Container maxWidth="xl" sx={{ p: 0 }}>     
-
-      {/* Solicitudes recientes resueltas */}
+    <Flex vertical style={{ width: '100%' }}>
       <RecentActivity title="Solicitudes Recientes" />
-
-    </Container>
+    </Flex>
   );
 }

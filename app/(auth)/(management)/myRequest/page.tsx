@@ -1,24 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import {
-  Box,
-  Button,
-  Chip,
-  Container,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import { useRouter } from 'next/navigation';
+import { Alert, Button, Card, Empty, Flex, Table, Tag, Typography } from 'antd';
+import type { TableColumnsType } from 'antd';
+import { EyeOutlined, PlusOutlined } from '@ant-design/icons';
 import { useLogin } from '@/app/login/useLogin';
 import { StudentRequestData } from '@/app/type';
 import { getRequestsByUser } from '@/app/services/requestService';
@@ -33,6 +19,7 @@ const formatDate = (value: string) => new Date(value).toLocaleString('es-VE', {
 });
 
 export default function MyRequestPage() {
+  const router = useRouter();
   const { sessionUser } = useLogin();
   const [requests, setRequests] = React.useState<StudentRequestData[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -55,67 +42,90 @@ export default function MyRequestPage() {
     void Promise.resolve().then(loadRequests);
   }, [sessionUser?.id]);
 
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: { xs: 2, md: 4 } }}>
-      <Container maxWidth="lg">
-        <Stack spacing={3}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>Mis solicitudes</Typography>
-              <Typography color="text.secondary">Consulta el estado de los tramites enviados.</Typography>
-            </Box>
-            <Button component={Link} href="/request" variant="contained" startIcon={<AddIcon />}>
-              Nueva solicitud
-            </Button>
-          </Stack>
+  const columns: TableColumnsType<StudentRequestData> = [
+    {
+      title: 'Tramite',
+      dataIndex: 'type_id',
+      key: 'type_id',
+      render: (_, request) => request.type_procedure?.name || request.type_id,
+    },
+    {
+      title: 'Carrera',
+      dataIndex: 'carrera_id',
+      key: 'carrera_id',
+      render: (_, request) => request.carrera?.name || request.carrera_id,
+    },
+    {
+      title: 'Fecha',
+      dataIndex: 'created_at',
+      key: 'created_at',
+      render: (value: string) => formatDate(value),
+    },
+    {
+      title: 'Estado',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: StudentRequestData['status']) => (
+        <Tag color={statusColor(status)} style={{ color: '#fff', marginInlineEnd: 0 }}>
+          {status}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Acciones',
+      key: 'actions',
+      align: 'center',
+      render: (_, request) => (
+        <Button
+          type="link"
+          size="small"
+          icon={<EyeOutlined />}
+          onClick={() => router.push(`/request/detail?id=${request.id}`)}
+        >
+          Ver
+        </Button>
+      ),
+    },
+  ];
 
-          <Paper sx={{ overflow: 'hidden' }}>
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  <TableRow sx={{ bgcolor: 'primary.main' }}>
-                    <TableCell sx={{ color: 'white', fontWeight: 800 }}>Tramite</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 800 }}>Carrera</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 800 }}>Fecha</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 800 }}>Estado</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 800 }} align="center">Acciones</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {loading && (
-                    <TableRow>
-                      <TableCell colSpan={5} align="center">Cargando...</TableCell>
-                    </TableRow>
-                  )}
-                  {!loading && error && (
-                    <TableRow>
-                      <TableCell colSpan={5} align="center" sx={{ color: 'error.main' }}>{error}</TableCell>
-                    </TableRow>
-                  )}
-                  {!loading && !error && requests.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} align="center">No has enviado solicitudes.</TableCell>
-                    </TableRow>
-                  )}
-                  {!loading && !error && requests.map((request) => (
-                    <TableRow key={request.id} hover>
-                      <TableCell>{request.type_procedure?.name || request.type_id}</TableCell>
-                      <TableCell>{request.carrera?.name || request.carrera_id}</TableCell>
-                      <TableCell>{formatDate(request.created_at)}</TableCell>
-                      <TableCell><Chip label={request.status} size="small" sx={{background:statusColor(request.status), color:'white'}} suppressHydrationWarning/></TableCell>
-                      <TableCell align="center">
-                        <Button component={Link} href={`/request/detail?id=${request.id}`} size="small" startIcon={<VisibilityIcon />}>
-                          Ver
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
-        </Stack>
-      </Container>
-    </Box>
+  return (
+    <Flex
+      vertical
+      style={{
+        minHeight: '100vh',
+        background: '#FFFFFF',
+        padding: 'clamp(16px, 4vw, 32px)',
+      }}
+    >
+      <Flex vertical gap={24} style={{ width: '100%', maxWidth: 1200, margin: '0 auto' }}>
+        <Flex justify="space-between" align="flex-start" gap={16} wrap>
+          <div>
+            <Typography.Title level={2} style={{ margin: 0, fontWeight: 800 }}>
+              Mis solicitudes
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              Consulta el estado de los tramites enviados.
+            </Typography.Text>
+          </div>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => router.push('/request')}>
+            Nueva solicitud
+          </Button>
+        </Flex>
+
+        {error && <Alert type="error" showIcon title={error} />}
+
+        <Card styles={{ body: { padding: 0 } }}>
+          <Table<StudentRequestData>
+            rowKey="id"
+            columns={columns}
+            dataSource={requests}
+            loading={loading}
+            pagination={false}
+            scroll={{ x: 760 }}
+            locale={{ emptyText: <Empty description="No has enviado solicitudes." /> }}
+          />
+        </Card>
+      </Flex>
+    </Flex>
   );
 }

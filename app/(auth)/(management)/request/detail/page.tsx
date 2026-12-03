@@ -2,19 +2,15 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Box, Button, Chip, Container, Divider, FormControl, Grid, InputLabel, Link as MuiLink, MenuItem, Paper,
-  Select, Stack, TextField, Typography,} from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import SaveIcon from '@mui/icons-material/Save';
-import DescriptionIcon from '@mui/icons-material/Description';
+import { Alert, Button, Card, Col, Divider, Flex, Input, Row, Select, Spin, Tag, Typography } from 'antd';
+import { ArrowLeftOutlined, DownloadOutlined, FileTextOutlined, SaveOutlined } from '@ant-design/icons';
 import toast from 'react-hot-toast';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 
 import { useLogin } from '@/app/login/useLogin';
-import { RequestDocumentData, RequestStatus, StudentRequestData, UserData } from '@/app/type';
+import { RequestDocumentData, RequestStatus, StudentRequestData } from '@/app/type';
 import { getRequestById, getRequestDocuments, requestStatusOptions, updateRequestReview,} from '@/app/services/requestService';
 import AppToaster from '@/components/UX/Toaster/AppToaster';
-import { Copy } from '@/components/UX/Copy/handleCopy';
 import { DownloadRequest } from '@/components/UX/Buttons/download';
 import { useGetAllUsers } from '../../managementUser/usePage';
 import { statusColor } from '@/app/theme';
@@ -113,260 +109,313 @@ function RequestDetailContent() {
   
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-        <Typography>Cargando detalles de la solicitud...</Typography>
-      </Box>
+      <Flex justify="center" align="center" gap={12} style={{ padding: 24 }}>
+        <Spin />
+        <Typography.Text>Cargando detalles de la solicitud...</Typography.Text>
+      </Flex>
     );
   }
 
     if (error || !request) {
       return (
-        <Box sx={{ p: 2 }}>
-          <Alert severity="error">
-            {error || 'No se pudo encontrar la información de esta solicitud.'}
-          </Alert>
-        </Box>
+        <Flex style={{ padding: 16 }}>
+          <Alert
+            type="error"
+            showIcon
+            title={error || 'No se pudo encontrar la información de esta solicitud.'}
+          />
+        </Flex>
       );
     }
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: { xs: 8, md: 3 } }}>
+    <Flex
+      vertical
+      style={{
+        minHeight: '100vh',
+        background: '#FFFFFF',
+        padding: 'clamp(16px, 4vw, 32px)',
+      }}
+    >
       <AppToaster />
-      <Container maxWidth="lg">
-        <Stack spacing={3}>
-          <Button startIcon={<ArrowBackIcon />} onClick={() => router.back()} sx={{ alignSelf: 'flex-start' }}>
+      <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto' }}>
+        <Flex vertical gap={24}>
+          <Button
+            type="text"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => router.back()}
+            style={{ alignSelf: 'flex-start' }}
+          >
             Volver
           </Button>
 
           {!loading && request && (
             <>
-              <Paper sx={{ p: { xs: 2, md: 3 } }}>
-                <Stack spacing={2}>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
-                    <Box>
-                      <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              <Card>
+                <Flex vertical gap={16}>
+                  <Flex justify="space-between" align="flex-start" gap={16} wrap>
+                    <div>
+                      <Typography.Title level={3} style={{ margin: 0, fontWeight: 800 }}>
                         {request.type_procedure?.name || 'Solicitud'}
-                      </Typography>
-                      <Typography color="text.secondary">Creada el {formatDate(request.created_at)}</Typography>
-                      <Typography color="black">N. Soliditud: <strong>{request.id}</strong> &nbsp;<Copy children text={request.id}/></Typography>
-                      <Typography color="black">Revisor Asignado: <strong>{nameRevisor}</strong></Typography>
-
-                    </Box>
-                    <Box sx={{display:'flex', justifyContent:'center', alignContent:'center', alignItems:'center'}}>
-                      <Chip label={request.status} sx={{color:'white', backgroundColor:statusColor(request.status), alignItems: { xs: 'flex-center', sm: 'center' } }} />
+                      </Typography.Title>
+                      <Typography.Text type="secondary">
+                        Creada el {formatDate(request.created_at)}
+                      </Typography.Text>
+                      <div>
+                        <Typography.Text>
+                          N. Soliditud: <Typography.Text strong copyable={{ text: request.id }}>{request.id}</Typography.Text>
+                        </Typography.Text>
+                      </div>
+                      <div>
+                        <Typography.Text>
+                          Revisor Asignado: <Typography.Text strong>{nameRevisor}</Typography.Text>
+                        </Typography.Text>
+                      </div>
+                    </div>
+                    <Flex align="center" gap={12} wrap>
+                      <Tag color={statusColor(request.status)} style={{ color: '#fff', marginInlineEnd: 0, padding: '4px 10px' }}>
+                        {request.status}
+                      </Tag>
                       <PDFDownloadLink
                         document={<DownloadRequest data={request} nameRevisor={nameRevisor} />}
                         fileName={`Solicitud_${request.id}.pdf`}
-                        style={{ textDecoration: 'none' }} 
+                        style={{ textDecoration: 'none' }}
                       >
-                        <Button variant='outlined' sx={{ ml: '10px', height: '50px', mt: { xs: '5px' } }}>
-                          Descargar Solicitud 
-                        </Button>
+                        <Button icon={<DownloadOutlined />}>Descargar Solicitud</Button>
                       </PDFDownloadLink>
-                    </Box>
-                  </Stack>
+                    </Flex>
+                  </Flex>
 
-                  <Divider />
+                  <Divider style={{ margin: 0 }} />
 
-                  <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <Typography variant="subtitle2" color="text.secondary">Solicitante</Typography>
+                  <Row gutter={[16, 16]}>
+                    <Col xs={24} md={8}>
+                      <Typography.Text type="secondary">Solicitante</Typography.Text>
                       {isExternal ? (
-                        <Box>
-                          <Typography sx={{ fontWeight: 700 }}>
+                        <div>
+                          <Typography.Text strong style={{ display: 'block' }}>
                             {request.createByname}
-                          </Typography>
-                          <Typography >
+                          </Typography.Text>
+                          <Typography.Text style={{ display: 'block' }}>
                             Cedula: {request.createByDNI || 'No disponible'}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
+                          </Typography.Text>
+                          <Typography.Text type="secondary">
                             Usuario de la cuenta: {request.user?.name} {request.user?.lastname}
-                          </Typography>
-                        </Box>
+                          </Typography.Text>
+                        </div>
                       ) : (
-                        <Box>
-                          <Typography sx={{ fontWeight: 700 }}>
+                        <div>
+                          <Typography.Text strong style={{ display: 'block' }}>
                             {request.user?.name} {request.user?.lastname}
-                          </Typography>
-                          <Typography>
+                          </Typography.Text>
+                          <Typography.Text>
                             Cedula: {request.user?.dni || 'No disponible'}
-                          </Typography>
-                        </Box>
+                          </Typography.Text>
+                        </div>
                       )}
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <Typography variant="subtitle2" color="text.secondary">Carrera</Typography>
-                      <Typography sx={{ fontWeight: 700 }}>{request.carrera?.name || request.carrera_id}</Typography>
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <Typography variant="subtitle2" color="text.secondary">Ultima actualizacion</Typography>
-                      <Typography sx={{ fontWeight: 700 }}>{formatDate(request.updated_at)}</Typography>
-                    </Grid>
-                  </Grid>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Typography.Text type="secondary">Carrera</Typography.Text>
+                      <Typography.Text strong style={{ display: 'block' }}>
+                        {request.carrera?.name || request.carrera_id}
+                      </Typography.Text>
+                    </Col>
+                    <Col xs={24} md={8}>
+                      <Typography.Text type="secondary">Ultima actualizacion</Typography.Text>
+                      <Typography.Text strong style={{ display: 'block' }}>
+                        {formatDate(request.updated_at)}
+                      </Typography.Text>
+                    </Col>
+                  </Row>
                   
-                  {request.additionalData !== null && (<Box>
-                    <Divider />
-                    <Typography color="text.secondary" sx={{}}></Typography>
-                    <Grid container spacing={3} sx={{mt:'10px'}}>
-                      
-                      <Grid size={{ xs: 12, md: 6}}>
+                  {request.additionalData !== null && (<div>
+                    <Divider style={{ margin: '16px 0' }} />
+                    <Row gutter={[24, 16]}>
+                      <Col xs={24} md={12}>
                         {request.additionalData?.cohorte && request.additionalData?.cohorte !== null &&
-                          <Box>
-                            <Typography sx={{}}>
-                              Cohorte: <strong>{request.additionalData?.cohorte} </strong>
-                            </Typography>
-                          </Box>
+                          <div>
+                            <Typography.Text>
+                              Cohorte: <Typography.Text strong>{request.additionalData?.cohorte} </Typography.Text>
+                            </Typography.Text>
+                          </div>
                         }
                         {request.additionalData?.conditionLiso && request.additionalData?.conditionLiso !== null &&
-                          <Box>
-                            <Typography sx={{}}>
-                              Rendimiento: <strong>{request.additionalData?.conditionLiso == true ? 'Semestre anterior invicto (Liso)' : 'Posee materias reprobadas'}</strong>
-                            </Typography>
-                          </Box>
+                          <div>
+                            <Typography.Text>
+                              Rendimiento: <Typography.Text strong>{request.additionalData?.conditionLiso == true ? 'Semestre anterior invicto (Liso)' : 'Posee materias reprobadas'}</Typography.Text>
+                            </Typography.Text>
+                          </div>
                         }
                         
                         {request.additionalData?.promedio && request.additionalData?.promedio !== 0 &&
-                          <Box>
-                            <Typography sx={{}}>
-                              Promedio:  <strong>{request.additionalData?.promedio}</strong>
-                            </Typography>
-                          </Box>
+                          <div>
+                            <Typography.Text>
+                              Promedio:  <Typography.Text strong>{request.additionalData?.promedio}</Typography.Text>
+                            </Typography.Text>
+                          </div>
                         }
                         
-                      </Grid>
-                      <Grid size={{ xs: 12, md: 6 }}>
+                      </Col>
+                      <Col xs={24} md={12}>
                         {request.additionalData?.UC && request.additionalData?.UC > 0 &&
-                          <Box>
-                            <Typography sx={{}}>
-                              Unidades de Credito Aprobadas (UA): <strong>{request.additionalData?.UC}</strong>
-                            </Typography>
-                          </Box>
+                          <div>
+                            <Typography.Text>
+                              Unidades de Credito Aprobadas (UA): <Typography.Text strong>{request.additionalData?.UC}</Typography.Text>
+                            </Typography.Text>
+                          </div>
                         }
                         {request.additionalData?.materia && request.additionalData?.materia !== '' &&
-                          <Box>
-                            <Typography sx={{}}>
-                              Materia:  <strong>{request.additionalData?.materia}</strong>
-                            </Typography>
-                          </Box>
+                          <div>
+                            <Typography.Text>
+                              Materia:  <Typography.Text strong>{request.additionalData?.materia}</Typography.Text>
+                            </Typography.Text>
+                          </div>
                         }
-                      </Grid>
-                    </Grid>
+                      </Col>
+                    </Row>
 
                     {request.additionalData?.academicValidation && (
-                      <Box sx={{ mt: 2 }}>
-                        <Divider />
-                        <Typography sx={{ fontWeight: 700, mt: 2 }}>
+                      <div style={{ marginTop: 16 }}>
+                        <Divider style={{ margin: '16px 0' }} />
+                        <Typography.Text strong style={{ display: 'block', marginTop: 8 }}>
                           Validación académica: {request.additionalData.academicValidation.isEligible ? 'elegible' : 'no elegible'}
-                        </Typography>
-                        <Stack spacing={0.5} sx={{ mt: 1 }}>
+                        </Typography.Text>
+                        <Flex vertical gap={4} style={{ marginTop: 8 }}>
                           {request.additionalData.academicValidation.checkedRules.map((rule) => (
-                            <Box key={rule.ruleId}>
-                              <Chip
-                                size="small"
-                                sx={{ mr: 1 }}
-                                color={rule.passed ? 'success' : 'error'}
-                                label={`${rule.ruleId} · ${rule.passed ? 'cumple' : 'falla'}`}
-                              />
-                              <Typography component="span" variant="caption" color="text.secondary">
+                            <div key={rule.ruleId}>
+                              <Tag color={rule.passed ? 'success' : 'error'} style={{ marginRight: 8 }}>
+                                {`${rule.ruleId} · ${rule.passed ? 'cumple' : 'falla'}`}
+                              </Tag>
+                              <Typography.Text type="secondary">
                                 {rule.detail}
-                              </Typography>
-                            </Box>
+                              </Typography.Text>
+                            </div>
                           ))}
-                        </Stack>
+                        </Flex>
                         {request.additionalData.academicValidation.reasons.length > 0 && (
-                          <Alert severity="error" sx={{ mt: 1 }}>
-                            {request.additionalData.academicValidation.reasons.map((reason) => (
-                              <Typography key={reason} variant="caption" component="div">{reason}</Typography>
-                            ))}
-                          </Alert>
-                        )}
-                      </Box>
-                    )}
-                  </Box>)}
-
-                </Stack>
-              </Paper>
-
-              <Grid container spacing={3}>
-                <Grid size={{ xs: 12, md: 7 }}>
-                  <Paper sx={{ p: { xs: 2, md: 3 }, height: '100%' }}>
-                    <Stack spacing={2}>
-                      <Typography variant="h6" sx={{ fontWeight: 800 }}>Requisitos y documentos</Typography>
-                      {documents.length === 0 ? (
-                        <Typography color="text.secondary">No hay documentos cargados para esta solicitud.</Typography>
-                      ) : documents.map((document) => (
-                        <Paper key={document.id} variant="outlined" sx={{ p: 2 }}>
-                          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
-                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                              <DescriptionIcon color="primary" />
-                              <Box>
-                                <Typography sx={{ fontWeight: 700 }}>{document.name_requeriments}</Typography>
-                                <Typography variant="body2" color="text.secondary">{document.name_file || 'Documento PDF'}</Typography>
-                              </Box>
-                            </Stack>
-                            {document.router_file && (
-                              <MuiLink href={`${process.env.NEXT_PUBLIC_API_URL}${document.router_file}`}
-                               target="_blank" 
-                               rel="noreferrer">
-                                Ver documento
-                              </MuiLink>
+                          <Alert
+                            type="error"
+                            showIcon
+                            style={{ marginTop: 8 }}
+                            title="Motivos"
+                            description={(
+                              <Flex vertical>
+                                {request.additionalData.academicValidation.reasons.map((reason) => (
+                                  <Typography.Text key={reason}>{reason}</Typography.Text>
+                                ))}
+                              </Flex>
                             )}
-                          </Stack>
-                        </Paper>
-                      ))}
-                    </Stack>
-                  </Paper>
-                </Grid>
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>)}
 
-                <Grid size={{ xs: 12, md: 5 }}>
-                  {canReview ? (<Paper sx={{ p: { xs: 2, md: 3 }, width:'100%' }}>
-                    <Stack spacing={2}>
-                      <Typography variant="h6" sx={{ fontWeight: 800 }}>Control de estado</Typography>
-                      <FormControl fullWidth disabled={!canReview}>
-                        <InputLabel>Estado</InputLabel>
-                        <Select value={status} label="Estado" onChange={(event) => setStatus(event.target.value as RequestStatus)}>
-                          {requestStatusOptions.map((option) => (
-                            <MenuItem key={option} value={option}>{option}</MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                      <TextField
-                        fullWidth
-                        multiline
-                        minRows={5}
-                        label="Observacion"
-                        value={observation}
-                        onChange={(event) => setObservation(event.target.value)}
-                        disabled={!canReview}
-                        helperText={status === 'Observado' ? 'Minimo 5 caracteres' : 'Añadir observacion para poder cambiar el estado'}
-                      />
+                </Flex>
+              </Card>
+
+              <Row gutter={[24, 24]}>
+                <Col xs={24} md={14}>
+                  <Card style={{ height: '100%' }}>
+                    <Flex vertical gap={16}>
+                      <Typography.Title level={5} style={{ margin: 0, fontWeight: 800 }}>
+                        Requisitos y documentos
+                      </Typography.Title>
+                      {documents.length === 0 ? (
+                        <Typography.Text type="secondary">
+                          No hay documentos cargados para esta solicitud.
+                        </Typography.Text>
+                      ) : documents.map((document) => (
+                        <Card key={document.id} size="small">
+                          <Flex justify="space-between" align="center" gap={16} wrap>
+                            <Flex align="center" gap={8}>
+                              <FileTextOutlined style={{ color: '#32539A', fontSize: 20 }} />
+                              <div>
+                                <Typography.Text strong style={{ display: 'block' }}>
+                                  {document.name_requeriments}
+                                </Typography.Text>
+                                <Typography.Text type="secondary">
+                                  {document.name_file || 'Documento PDF'}
+                                </Typography.Text>
+                              </div>
+                            </Flex>
+                            {document.router_file && (
+                              <Typography.Link
+                                href={`${process.env.NEXT_PUBLIC_API_URL}${document.router_file}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Ver documento
+                              </Typography.Link>
+                            )}
+                          </Flex>
+                        </Card>
+                      ))}
+                    </Flex>
+                  </Card>
+                </Col>
+
+                <Col xs={24} md={10}>
+                  {canReview ? (<Card style={{ width: '100%' }}>
+                    <Flex vertical gap={16}>
+                      <Typography.Title level={5} style={{ margin: 0, fontWeight: 800 }}>
+                        Control de estado
+                      </Typography.Title>
+                      <Flex vertical gap={8}>
+                        <Typography.Text strong>Estado</Typography.Text>
+                        <Select
+                          value={status}
+                          onChange={(value) => setStatus(value as RequestStatus)}
+                          options={requestStatusOptions.map((option) => ({
+                            value: option,
+                            label: option,
+                          }))}
+                          style={{ width: '100%' }}
+                        />
+                      </Flex>
+                      <Flex vertical gap={8}>
+                        <Typography.Text strong>Observacion</Typography.Text>
+                        <Input.TextArea
+                          rows={5}
+                          value={observation}
+                          onChange={(event) => setObservation(event.target.value)}
+                          placeholder="Escribe una observacion"
+                        />
+                        <Typography.Text type="secondary">
+                          {status === 'Observado' ? 'Minimo 5 caracteres' : 'Añadir observacion para poder cambiar el estado'}
+                        </Typography.Text>
+                      </Flex>
                       {canReview ? (
-                        <Button variant="contained" startIcon={<SaveIcon />} onClick={handleSave} disabled={saving}>
+                        <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} disabled={saving}>
                           {saving ? 'Guardando...' : 'Guardar'}
                         </Button>
                       ) : (
-                        <Alert severity="info">Solo administradores y superusuarios pueden cambiar el estado.</Alert>
+                        <Alert type="info" showIcon title="Solo administradores y superusuarios pueden cambiar el estado." />
                       )}
-                    </Stack>
-                  </Paper>):(
-                  <Paper sx={{ p: { xs: 2, md: 3 } }}>
-                    <Typography  variant="h6" sx={{ fontWeight: 800 }}> Observaciones </Typography>
+                    </Flex>
+                  </Card>):(
+                  <Card>
+                    <Typography.Title level={5} style={{ margin: 0, fontWeight: 800 }}>
+                      Observaciones
+                    </Typography.Title>
                     {request.observation == 'Sin observaciones' && (
-                      <Alert severity="info">{request.observation}</Alert>
+                      <Alert type="info" showIcon title={request.observation} style={{ marginTop: 16 }} />
                     )}
                     {request.observation !== 'Sin observaciones' && (
-                      <Typography>{request.observation}</Typography>
+                      <Typography.Text style={{ display: 'block', marginTop: 16 }}>
+                        {request.observation}
+                      </Typography.Text>
                     )}
                     
-                  </Paper>
+                  </Card>
                 )}
-                </Grid>
-              </Grid>
+                </Col>
+              </Row>
             </>
           )}
-        </Stack>
-      </Container>
-    </Box>
+        </Flex>
+      </div>
+    </Flex>
   );
 }
 
@@ -374,9 +423,10 @@ export default function RequestDetailPage() {
   return (
     <React.Suspense
       fallback={
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <Typography>Cargando detalles de la solicitud...</Typography>
-        </Box>
+        <Flex justify="center" align="center" gap={12} style={{ padding: 24 }}>
+          <Spin />
+          <Typography.Text>Cargando detalles de la solicitud...</Typography.Text>
+        </Flex>
       }
     >
       <RequestDetailContent />

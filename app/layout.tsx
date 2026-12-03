@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import CssBaseline from '@mui/material/CssBaseline';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
+import { AntdRegistry } from '@ant-design/nextjs-registry';
 
 import theme from './theme';
 import { ThemeProvider } from '@mui/material/styles';
+import AntdProvider from './providers/AntdProvider';
 import Footer from "@/components/Shared/Footer/Footer";
 import StatusBarInit from "@/components/Shared/Native/StatusBarInit";
 import './globals.css';
@@ -28,14 +29,18 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <AppRouterCacheProvider>
-          <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <StatusBarInit />
-            {children}
-            <Footer/>
-          </ThemeProvider>
-        </AppRouterCacheProvider>
+        <AntdRegistry>
+          <AntdProvider>
+            <AppRouterCacheProvider>
+              <ThemeProvider theme={theme}>
+                <CssBaseline />
+                <StatusBarInit />
+                {children}
+                <Footer/>
+              </ThemeProvider>
+            </AppRouterCacheProvider>
+          </AntdProvider>
+        </AntdRegistry>
       </body>
     </html>
   );

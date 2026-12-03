@@ -1,49 +1,49 @@
 'use client';
-import { useState } from 'react';
-import Router from 'next/router';
-import {Box,Typography, Chip, Stack, IconButton, Collapse, Grid, Alert,} from '@mui/material';
-import { ExpandMore, ExpandLess, School, Work, AccountBalance, HealthAndSafety, Home, Description,} from '@mui/icons-material';
+import type { ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert, Button, Card, Collapse, Empty, Flex, Tag, Typography } from 'antd';
+import {
+  BankOutlined,
+  BookOutlined,
+  DownOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  MedicineBoxOutlined,
+  ToolOutlined,
+  UpOutlined,
+} from '@ant-design/icons';
 
-import { Cards } from '@/components/UX/Card/card';
-import { Buttons } from '@/components/UX/Buttons/buttons';
 import { useGetAllCategory } from '@/app/(auth)/(management)/managementCategory/useCategory';
 import { useGetAlltype } from '@/app/(auth)/(management)/managementType/useGetType';
-import { link } from 'fs';
 
 // Definición de tipos
-interface Type {
-  id: string;
-  name: string;
-  category: Category[];
-  requeriments: Object;
-}
-
 interface Category {
   id: string;
   name: string;
 }
 
 // Mapa de iconos por categoría (puedes personalizarlo)
-const categoryIcons: Record<string, React.ReactNode> = {
-  'Educación': <School />,
-  'Laboral': <Work />,
-  'Bancario': <AccountBalance />,
-  'Salud': <HealthAndSafety />,
-  'Vivienda': <Home />,
-  'Documentación': <Description />,
+const categoryIcons: Record<string, ReactNode> = {
+  'Educación': <BookOutlined />,
+  'Laboral': <ToolOutlined />,
+  'Bancario': <BankOutlined />,
+  'Salud': <MedicineBoxOutlined />,
+  'Vivienda': <HomeOutlined />,
+  'Documentación': <FileTextOutlined />,
   // Agrega más según tus categorías
 };
-const getAllRequirements = (requirements: any): string[] => {
+
+const getAllRequirements = (requirements: unknown): string[] => {
   if (!requirements) return [];
-  
+
   const allRequirements: string[] = [];
-  
+
   if (Array.isArray(requirements)) {
     return requirements;
   }
-  
+
   if (typeof requirements === 'object') {
-    Object.entries(requirements).forEach(([key, value]) => {
+    Object.entries(requirements as Record<string, unknown>).forEach(([key, value]) => {
       // 1. Manejo exclusivo de la lista de documentos
       if (key === 'documents' && Array.isArray(value)) {
         allRequirements.push(...value);
@@ -52,7 +52,7 @@ const getAllRequirements = (requirements: any): string[] => {
 
       // 2. Controlar valores vacíos, nulos o "No aplica" (0, false, null)
       if (value === null || value === undefined || value === false || value === 0) {
-        return; 
+        return;
       }
 
       // Diccionario para traducir las llaves técnicas a nombres limpios en español
@@ -88,17 +88,14 @@ const getAllRequirements = (requirements: any): string[] => {
       }
     });
   }
-  
+
   return allRequirements;
 };
 
 export const CardRequest = () => {
+  const router = useRouter();
   const { categories } = useGetAllCategory();
-  const {types} = useGetAlltype();
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
-  const toggleCategory = (categoryId: string) => {
-    setExpandedCategory(expandedCategory === categoryId ? null : categoryId);
-  };
+  const { types } = useGetAlltype();
   const activeCategories = categories?.filter(
     (category) => category.status === 'active'
   ) ?? [];
@@ -110,119 +107,93 @@ export const CardRequest = () => {
   // Si no hay categorías, muestra un mensaje
   if (!activeCategories || activeCategories.length === 0) {
     return (
-      <Box sx={{ p: 3, textAlign: 'center', width:'100%' }}>
-        <Alert severity="error"> No hay categorías disponibles</Alert>
-      </Box>
+      <Flex justify="center" style={{ width: '100%', padding: 24 }}>
+        <Alert type="error" showIcon title="No hay categorías disponibles" />
+      </Flex>
     );
   }
 
+  const items = activeCategories.map((category: Category) => {
+    // Filtramos los trámites para esta categoría una sola vez
+    const categoryTypes = activeTypes.filter((t) => t.category_id === category.id);
+
+    return {
+      key: category.id,
+      label: (
+        <Flex align="center" gap={16}>
+          <span style={{ color: '#32539A', display: 'inline-flex', fontSize: 20 }}>
+            {categoryIcons[category.name] || <FileTextOutlined />}
+          </span>
+          <div>
+            <Typography.Title level={5} style={{ margin: 0, fontWeight: 'bold' }}>
+              {category.name}
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              {categoryTypes.length > 0
+                ? `Trámites disponibles: ${categoryTypes.length}`
+                : 'Sin trámites disponibles'}
+            </Typography.Text>
+          </div>
+        </Flex>
+      ),
+      children: (
+        <div style={{ padding: 8 }}>
+          {categoryTypes.length > 0 ? (
+            <Flex vertical gap={16}>
+              {categoryTypes.map((type) => (
+                <Card
+                  key={type.id}
+                  size="small"
+                  hoverable
+                  styles={{ body: { padding: 16 } }}
+                >
+                  <Flex justify="space-between" align="flex-start" gap={16} wrap>
+                    <div>
+                      <Typography.Title level={5} style={{ margin: 0, fontWeight: 'bold' }}>
+                        {type.name}
+                      </Typography.Title>
+                      <Typography.Text type="secondary">
+                        Trámite de {category.name}
+                      </Typography.Text>
+                    </div>
+                    <Button
+                      type="primary"
+                      size="small"
+                      onClick={() => router.push(`/request/formRequest?id=${type.id}`)}
+                    >
+                      Solicitar
+                    </Button>
+                  </Flex>
+
+                  <Flex gap={8} wrap style={{ marginTop: 8 }}>
+                    {type.requirements && getAllRequirements(type.requirements).map((requeriment, index) => (
+                      <Tag key={index}>
+                        📄 {requeriment}
+                      </Tag>
+                    ))}
+                  </Flex>
+                </Card>
+              ))}
+            </Flex>
+          ) : (
+            <Flex justify="center" style={{ padding: '32px 0' }}>
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No hay trámites disponibles en esta categoría actualmente."
+              />
+            </Flex>
+          )}
+        </div>
+      ),
+    };
+  });
+
   return (
-    <Grid container spacing={3}>
-      {activeCategories.map((category: Category) => {
-        // Filtramos los trámites para esta categoría una sola vez
-        const categoryTypes = activeTypes.filter((t) => t.category_id === category.id);
-
-        return (
-          <Grid size={12} key={category.id}>
-            <Cards>
-              {/* Header de categoría */}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  p: 2,
-                  borderBottom: expandedCategory === category.id ? 1 : 0,
-                  borderColor: 'divider',
-                }}
-                onClick={() => toggleCategory(category.id)}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Box sx={{ color: 'primary.main', display: 'flex', alignItems: 'center' }}>
-                    {categoryIcons[category.name] || <Description />}
-                  </Box>
-                  <Box>
-                    <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold' }}>
-                      {category.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {categoryTypes.length > 0 
-                        ? `Trámites disponibles: ${categoryTypes.length}` 
-                        : 'Sin trámites disponibles'}
-                    </Typography>
-                  </Box>
-                </Box>
-                <IconButton size="small">
-                  {expandedCategory === category.id ? <ExpandLess /> : <ExpandMore />}
-                </IconButton>
-              </Box>
-
-              {/* Lista de trámites */}
-              <Collapse in={expandedCategory === category.id}>
-                <Box sx={{ p: 2 }}>
-                  <Stack spacing={2}>
-                    {categoryTypes.length > 0 ? (
-                      categoryTypes.map((type) => (
-                        <Box
-                          key={type.id}
-                          sx={{
-                            p: 2,
-                            border: 1,
-                            borderColor: 'divider',
-                            borderRadius: 2,
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                              bgcolor: 'action.hover',
-                              borderColor: 'primary.main',
-                            },
-                          }}
-                        >
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                            <Box>
-                              <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                                {type.name}
-                              </Typography>
-                              <Typography variant="body2" color="text.secondary">
-                                Trámite de {category.name}
-                              </Typography>
-                            </Box>
-                            <Buttons
-                              variant="contained"
-                              size="small"
-                              href={`/request/formRequest?id=${type.id}`}
-                              sx={{ ml: 2 }}
-                            >
-                              Solicitar
-                            </Buttons>
-                          </Box>
-
-                          <Box sx={{ display: 'flex', gap: 2, mt: 1, flexWrap: 'wrap' }}>
-                            {type.requirements && getAllRequirements(type.requirements).map((requeriment, index) => (
-                              <Chip
-                                key={index}
-                                label={`📄 ${requeriment}`}
-                                size="small"
-                                variant="outlined"
-                              />
-                            ))}
-                          </Box>
-                        </Box>
-                      ))
-                    ) : (
-                      <Box sx={{ py: 4, textAlign: 'center' }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          No hay trámites disponibles en esta categoría actualmente.
-                        </Typography>
-                      </Box>
-                    )}
-                  </Stack>
-                </Box>
-              </Collapse>
-            </Cards>
-          </Grid>
-        );
-      })}
-    </Grid>
+    <Collapse
+      accordion
+      items={items}
+      expandIcon={({ isActive }) => (isActive ? <UpOutlined /> : <DownOutlined />)}
+      style={{ width: '100%', background: '#FFFFFF' }}
+    />
   );
 };

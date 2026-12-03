@@ -15,5 +15,5 @@ export default function middleware (request: NextRequest){
 }
 
 export const config = {
-    matcher: ['/login','/singUp']
+    matcher: ['/login','/signUp']
 }

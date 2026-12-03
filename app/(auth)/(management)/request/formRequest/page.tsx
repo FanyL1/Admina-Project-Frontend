@@ -2,11 +2,8 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Alert, Box, Button, Checkbox, Chip, Container, FormControl, FormControlLabel, Grid, InputLabel, MenuItem, Paper,
-  Select, Stack, TextField, Typography} from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import SendIcon from '@mui/icons-material/Send';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
+import { Alert, Button, Card, Checkbox, Col, Flex, Input, Row, Select, Spin, Tag, Typography, Upload } from 'antd';
+import { ArrowLeftOutlined, SendOutlined, UploadOutlined } from '@ant-design/icons';
 import toast from 'react-hot-toast';
 
 import { useLogin } from '@/app/login/useLogin';
@@ -28,9 +25,10 @@ export default function RequestFormPage() {
   return (
     <React.Suspense
       fallback={
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <Typography>Cargando tramite...</Typography>
-        </Box>
+        <Flex justify="center" align="center" gap={12} style={{ padding: 24 }}>
+          <Spin />
+          <Typography.Text>Cargando tramite...</Typography.Text>
+        </Flex>
       }
     >
       <RequestFormContent />
@@ -190,66 +188,97 @@ const categoryName = categories?.find(
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: { xs: 8, md: 4 } }}>
+    <Flex
+      vertical
+      style={{
+        minHeight: '100vh',
+        background: '#FFFFFF',
+        padding: 'clamp(16px, 4vw, 32px)',
+      }}
+    >
       <AppToaster />
-      <Container maxWidth="lg">
-        <Stack spacing={3}>
-          <Button startIcon={<ArrowBackIcon />} onClick={() => router.back()} sx={{ alignSelf: 'flex-start' }}>
+      <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto' }}>
+        <Flex vertical gap={24}>
+          <Button
+            type="text"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => router.back()}
+            style={{ alignSelf: 'flex-start' }}
+          >
             Volver
           </Button>
 
-          {error && <Alert severity="error">{error}</Alert>}
+          {error && <Alert type="error" showIcon title={error} />}
 
-            <Paper component="form" onSubmit={handleSubmit} sx={{ p: { xs: 2, md: 3 } }}>
-              <Stack spacing={3}>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 800 }}>{tramite[0]?.name}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{categoryName}</Typography>
-                  <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', gap: 1 }}>
+          <form onSubmit={handleSubmit}>
+            <Card>
+              <Flex vertical gap={24}>
+                <div>
+                  <Typography.Title level={4} style={{ margin: 0, fontWeight: 800 }}>
+                    {tramite[0]?.name}
+                  </Typography.Title>
+                  <Typography.Text strong>{categoryName}</Typography.Text>
+                  <Flex gap={8} wrap style={{ marginTop: 8 }}>
                     {requirements.map((requirement) => (
-                      <Chip key={requirement} label={requirement} size="small" />
+                      <Tag key={requirement}>{requirement}</Tag>
                     ))}
-                  </Stack>
-                </Box>
+                  </Flex>
+                </div>
 
-                <FormControl fullWidth>
-                  <InputLabel>Carrera</InputLabel>
-                  <Select value={degreeId} label="Carrera" onChange={(event) => setDegreeId(event.target.value)}>
-                    {degrees.map((degree) => (
-                      <MenuItem key={degree.id} value={degree.id}>{degree.name}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <Paper variant="outlined" sx={{ p: 2 }}>
-                  {externalApplicant ? (
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
-                      <Grid size={{ xs: 12, md: 8 }}>
-                        <TextField 
-                          fullWidth 
-                          label="Nombre completo del solicitante"
-                          placeholder='Ej. Juan Luis Rodriguez Herrera' 
-                          value={externalName} 
-                          onChange={(event) => setExternalName(event.target.value)} 
-                        />
-                      </Grid>
-                      <Grid size={{ xs: 12, md: 4 }}>
-                        <TextField fullWidth 
-                        type='number'
-                        label="Cedula" 
-                        value={externalDni} 
-                        onChange={(event) => setExternalDni(event.target.value)} />
-                      </Grid>
-                    </Grid>
-                  ) : (
-                    <Typography variant="body2" sx={{fontSize:'18px'}} color="text.secondary">
-                      <strong>Solicitante:</strong> {sessionUser?.name} {sessionUser?.lastname} - Cedula: {sessionUser?.dni}
-                    </Typography>
-                  )}
-                  <FormControlLabel
-                    control={<Checkbox checked={externalApplicant} onChange={(event) => setExternalApplicant(event.target.checked)} />}
-                    label="No soy el solicitante"
+                <Flex vertical gap={8}>
+                  <Typography.Text strong>Carrera</Typography.Text>
+                  <Select
+                    value={degreeId || undefined}
+                    placeholder="Selecciona una carrera"
+                    onChange={(value) => setDegreeId(value)}
+                    options={degrees.map((degree) => ({
+                      value: degree.id,
+                      label: degree.name,
+                    }))}
+                    style={{ width: '100%' }}
                   />
-                </Paper>
+                </Flex>
+
+                <Card size="small">
+                  {externalApplicant ? (
+                    <Row gutter={[16, 16]} style={{ marginTop: 8 }}>
+                      <Col xs={24} md={16}>
+                        <Flex vertical gap={4}>
+                          <Typography.Text strong>Nombre completo del solicitante</Typography.Text>
+                          <Input
+                            placeholder="Ej. Juan Luis Rodriguez Herrera"
+                            value={externalName}
+                            onChange={(event) => setExternalName(event.target.value)}
+                          />
+                        </Flex>
+                      </Col>
+                      <Col xs={24} md={8}>
+                        <Flex vertical gap={4}>
+                          <Typography.Text strong>Cedula</Typography.Text>
+                          <Input
+                            type="number"
+                            placeholder="Cedula"
+                            value={externalDni}
+                            onChange={(event) => setExternalDni(event.target.value)}
+                          />
+                        </Flex>
+                      </Col>
+                    </Row>
+                  ) : (
+                    <Typography.Text style={{ fontSize: 18 }} type="secondary">
+                      <strong>Solicitante:</strong> {sessionUser?.name} {sessionUser?.lastname} - Cedula: {sessionUser?.dni}
+                    </Typography.Text>
+                  )}
+                  <div style={{ marginTop: 12 }}>
+                    <Checkbox
+                      checked={externalApplicant}
+                      onChange={(event) => setExternalApplicant(event.target.checked)}
+                    >
+                      No soy el solicitante
+                    </Checkbox>
+                  </div>
+                </Card>
+
                 <PromedioExtractor
                   initialPensum={catalogPensum}
                   requirementsRules={tramite[0]?.requirements || {}}
@@ -275,44 +304,54 @@ const categoryName = categories?.find(
                   onSubjectChange={setMateriaStudent}
                 />
 
-                <Stack spacing={2}>
+                <Flex vertical gap={16}>
                   {visibleRequirements.map((requirement) => (
-                    <Paper key={requirement} variant="outlined" sx={{ p: 2 }}>
-                      <Typography sx={{ fontWeight: 700, mb: 1 }}>{requirement}</Typography>
+                    <Card key={requirement} size="small">
+                      <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+                        {requirement}
+                      </Typography.Text>
                       {isAverageRequirement(requirement) ? (
-                        <TextField
-                          fullWidth
+                        <Input
                           type="number"
-                          label="Promedio"
+                          placeholder="Promedio"
                           value={requirementValues[requirement] || ''}
                           onChange={(event) => setRequirementValues((current) => ({ ...current, [requirement]: event.target.value }))}
                         />
                       ) : (
-                        <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
-                          {requirementFiles[requirement]?.name || 'Cargar PDF'}
-                          <input
-                            hidden
-                            type="file"
-                            accept="application/pdf"
-                            onChange={(event) => setRequirementFiles((current) => ({
+                        <Upload
+                          accept="application/pdf"
+                          showUploadList={false}
+                          beforeUpload={(file) => {
+                            setRequirementFiles((current) => ({
                               ...current,
-                              [requirement]: event.target.files?.[0] || null,
-                            }))}
-                          />
-                        </Button>
+                              [requirement]: file,
+                            }));
+                            return false;
+                          }}
+                        >
+                          <Button icon={<UploadOutlined />}>
+                            {requirementFiles[requirement]?.name || 'Cargar PDF'}
+                          </Button>
+                        </Upload>
                       )}
-                    </Paper>
+                    </Card>
                   ))}
-                </Stack>
+                </Flex>
 
-                <Button type="submit" variant="contained" startIcon={<SendIcon />} disabled={loading} sx={{ alignSelf: 'flex-start' }}>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  icon={<SendOutlined />}
+                  loading={loading}
+                  style={{ alignSelf: 'flex-start' }}
+                >
                   {loading ? 'Enviando...' : 'Enviar solicitud'}
                 </Button>
-              </Stack>
-            </Paper>
-
-        </Stack>
-      </Container>
-    </Box>
+              </Flex>
+            </Card>
+          </form>
+        </Flex>
+      </div>
+    </Flex>
   );
 }
